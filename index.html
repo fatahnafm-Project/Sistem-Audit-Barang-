@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gorda Inventory System - 121 Items + Features</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+        body { background-color: #f1f5f9; font-family: 'Inter', sans-serif; }
+        .checked-item { background-color: #ecfdf5; border-left: 4px solid #10b981; opacity: 0.8; }
+        .unchecked-item { background-color: white; border-left: 4px solid #6366f1; }
+        .tab-active { background-color: #1e1b4b; color: white; }
+        .custom-scrollbar::-webkit-scrollbar { height: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+    </style>
+</head>
+<body class="pb-20">
+
+    <div class="bg-indigo-950 text-white p-6 shadow-xl sticky top-0 z-50">
+        <div class="max-w-4xl mx-auto flex justify-between items-end">
+            <div>
+                <h1 class="text-xl font-bold tracking-tight uppercase">Gorda Inventory</h1>
+                <p class="text-xs opacity-70">Student Admission Committee | 121+ Items</p>
+            </div>
+            <div class="text-right">
+                <span id="percentText" class="text-3xl font-black text-indigo-400">0%</span>
+            </div>
+        </div>
+        <div class="max-w-4xl mx-auto mt-4">
+            <div class="w-full bg-indigo-900 rounded-full h-2.5">
+                <div id="progressBar" class="bg-indigo-400 h-2.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+            </div>
+            <p id="statsText" class="text-[10px] mt-2 font-mono uppercase tracking-widest text-center">Loading...</p>
+        </div>
+    </div>
+
+    <div class="max-w-4xl mx-auto p-4">
+        
+        <div class="bg-white p-4 rounded-2xl shadow-md mb-6 border border-indigo-100">
+            <h3 class="text-sm font-bold mb-3 text-indigo-900 uppercase flex items-center">
+                <i class="fas fa-plus-circle mr-2 text-indigo-500"></i> Tambah Item Baru
+            </h3>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <input type="text" id="newItemName" placeholder="Nama Barang..." class="px-4 py-2 bg-slate-50 border rounded-xl text-sm outline-none focus:ring-2 ring-indigo-500">
+                <input type="text" id="newItemQty" placeholder="Jumlah (Qty)..." class="px-4 py-2 bg-slate-50 border rounded-xl text-sm outline-none focus:ring-2 ring-indigo-500">
+                <select id="newItemCat" class="px-4 py-2 bg-slate-50 border rounded-xl text-sm outline-none focus:ring-2 ring-indigo-500">
+                    <option value="PERLENGKAPAN">PERLENGKAPAN</option>
+                    <option value="DAPUR">DAPUR & MAKAN</option>
+                    <option value="KONSUMSI">KONSUMSI</option>
+                    <option value="PERSONAL">PERSONAL & MANDI</option>
+                    <option value="KEBERSIHAN">KEBERSIHAN</option>
+                </select>
+            </div>
+            <button onclick="addItem()" class="w-full mt-3 bg-indigo-600 text-white font-bold py-2 rounded-xl text-sm hover:bg-indigo-700 transition shadow-lg shadow-indigo-200">
+                TAMBAHKAN KE LIST
+            </button>
+        </div>
+
+        <div class="bg-white p-4 rounded-2xl shadow-md mb-6 space-y-4">
+            <div class="relative">
+                <i class="fas fa-search absolute left-4 top-3.5 text-slate-400"></i>
+                <input type="text" id="searchInput" onkeyup="render()" placeholder="Cari nama barang atau nomor ID..." 
+                       class="w-full pl-11 pr-4 py-3 bg-slate-50 rounded-xl outline-none border border-slate-200 text-sm focus:ring-2 ring-indigo-500">
+            </div>
+            <div class="flex gap-2 overflow-x-auto pb-2 custom-scrollbar" id="tabContainer">
+                <button onclick="switchTab('SEMUA')" id="btn-SEMUA" class="tab-active px-5 py-2 rounded-full text-[11px] font-bold uppercase whitespace-nowrap shadow-sm">Semua</button>
+                <button onclick="switchTab('PERLENGKAPAN')" id="btn-PERLENGKAPAN" class="bg-slate-100 text-slate-500 px-5 py-2 rounded-full text-[11px] font-bold uppercase whitespace-nowrap">Perlengkapan</button>
+                <button onclick="switchTab('DAPUR')" id="btn-DAPUR" class="bg-slate-100 text-slate-500 px-5 py-2 rounded-full text-[11px] font-bold uppercase whitespace-nowrap">Dapur & Makan</button>
+                <button onclick="switchTab('KONSUMSI')" id="btn-KONSUMSI" class="bg-slate-100 text-slate-500 px-5 py-2 rounded-full text-[11px] font-bold uppercase whitespace-nowrap">Konsumsi</button>
+                <button onclick="switchTab('PERSONAL')" id="btn-PERSONAL" class="bg-slate-100 text-slate-500 px-5 py-2 rounded-full text-[11px] font-bold uppercase whitespace-nowrap">Personal & Mandi</button>
+                <button onclick="switchTab('KEBERSIHAN')" id="btn-KEBERSIHAN" class="bg-slate-100 text-slate-500 px-5 py-2 rounded-full text-[11px] font-bold uppercase whitespace-nowrap">Kebersihan</button>
+            </div>
+        </div>
+
+        <div class="flex gap-3 mb-6">
+            <button onclick="downloadJPG()" class="flex-1 bg-white border border-slate-200 p-3 rounded-xl text-[10px] font-bold text-slate-700 shadow-sm hover:bg-slate-50 transition">
+                <i class="fas fa-camera text-indigo-500 mr-1"></i> SIMPAN JPG
+            </button>
+            <button onclick="generatePDF()" class="flex-1 bg-white border border-slate-200 p-3 rounded-xl text-[10px] font-bold text-slate-700 shadow-sm hover:bg-slate-50 transition">
+                <i class="fas fa-file-pdf text-rose-500 mr-1"></i> UNDUH PDF
+            </button>
+            <button onclick="resetChecklist()" class="flex-1 bg-rose-50 border border-rose-100 p-3 rounded-xl text-[10px] font-bold text-rose-600 shadow-sm hover:bg-rose-100 transition">
+                <i class="fas fa-undo mr-1"></i> RESET CHECKLIST
+            </button>
+        </div>
+
+        <div id="main-list" class="space-y-3"></div>
+    </div>
+
+    <script>
+        let currentTab = 'SEMUA';
+        
+        const initialData = [
+            { n: "Sofa Pimpinan Panjang (Qoah)", q: "1", c: "PERLENGKAPAN" },
+            { n: "Sofa Pimpinan Pendek (Qoah)", q: "1", c: "PERLENGKAPAN" },
+            { n: "Meja Pimpinan Panjang (Qoah)", q: "1", c: "PERLENGKAPAN" },
+            { n: "Meja Pimpinan Pendek (Qoah)", q: "1", c: "PERLENGKAPAN" },
+            { n: "Sofa (Muat Buat Orang 6) (Transit)", q: "Fleksible", c: "PERLENGKAPAN" },
+            { n: "Meja pimpinan (Transit)", q: "3", c: "PERLENGKAPAN" },
+            { n: "Taplak Meja (Direktur KMI, Wapeng, Wadir Gontor 2)", q: "3", c: "PERLENGKAPAN" },
+            { n: "Meja (Direktur KMI, Wapeng, Wadir Gontor 2)", q: "5", c: "PERLENGKAPAN" },
+            { n: "Kursi Futura (Direktur KMI, Wapeng, Wadir Gontor 2)", q: "5", c: "PERLENGKAPAN" },
+            { n: "Sarung Kursi (Direktur KMI, Wapeng, Wadir Gontor 2)", q: "5", c: "PERLENGKAPAN" },
+            { n: "Terminal Listrik (Transit)", q: "1", c: "PERLENGKAPAN" },
+            { n: "Teminal (Kamar Panjimas)", q: "Sebanyaknya", c: "PERLENGKAPAN" },
+            { n: "Meja KMI 11", q: "11", c: "PERLENGKAPAN" },
+            { n: "Taplak Meja Panjimas 11", q: "11", c: "PERLENGKAPAN" },
+            { n: "Cermin Amen Gorda (Transit)", q: "1", c: "PERLENGKAPAN" },
+            { n: "Cermin Amen Gorda (Kamar Panjimas)", q: "1", c: "PERLENGKAPAN" },
+            { n: "Gorden (Transit)", q: "4", c: "PERLENGKAPAN" },
+            { n: "Gorden (Kamar Panjimas)", q: "6", c: "PERLENGKAPAN" },
+            { n: "Paku Payung", q: "Sebanyaknya", c: "PERLENGKAPAN" },
+            { n: "Jumuran Baju Amen Gorda", q: "3", c: "PERLENGKAPAN" },
+            { n: "Kasur", q: "Fleksible", c: "PERLENGKAPAN" },
+            { n: "Sapu Kamar", q: "Sebanyaknya", c: "KEBERSIHAN" },
+            { n: "Sapu Lidi", q: "Fleksible", c: "KEBERSIHAN" },
+            { n: "Kulkas", q: "1", c: "DAPUR" },
+            { n: "Piring Ceper Pimpinan", q: "3", c: "DAPUR" },
+            { n: "Piring Ceper 3 (Transit)", q: "3", c: "DAPUR" },
+            { n: "Gelas Tangkai", q: "3", c: "DAPUR" },
+            { n: "Tutup Gelas Tangkai", q: "3", c: "DAPUR" },
+            { n: "Tisu Kotak Kardus (Qoah)", q: "3", c: "KEBERSIHAN" },
+            { n: "Taplak Emas (Qoah)", q: "2", c: "PERLENGKAPAN" },
+            { n: "Taplak Emas (Transit)", q: "3", c: "PERLENGKAPAN" },
+            { n: "Plastik Warapping", q: "1", c: "DAPUR" },
+            { n: "Tempat Sampah (Transit + Kamar Mandi Transit)", q: "8", c: "KEBERSIHAN" },
+            { n: "Tempat Sampah Gedhe (Kamar Panjimas)", q: "3", c: "KEBERSIHAN" },
+            { n: "Piring Makan Biasa Penguji (Transit)", q: "25", c: "DAPUR" },
+            { n: "Piring Biasa Buat Toam Bal Balan Kls 6 (Jml 40)", q: "50", c: "DAPUR" },
+            { n: "Tisu Kotak Kardus", q: "6", c: "KEBERSIHAN" },
+            { n: "Tempat Amidas Gelas", q: "4", c: "DAPUR" },
+            { n: "Nampan", q: "2", c: "DAPUR" },
+            { n: "Tulisan Password Wifi Di Transit", q: "1", c: "PERLENGKAPAN" },
+            { n: "Dispenser (Minjem Gontor 2) (Transit)", q: "1", c: "DAPUR" },
+            { n: "Dispenser (Minjem Gontor 2) (Kamar Panjimas)", q: "1", c: "DAPUR" },
+            { n: "Tempat Gula Kaca (Minjem Gorda)", q: "1", c: "DAPUR" },
+            { n: "Tempat Kopi Kaca (Minjem Gorda)", q: "1", c: "DAPUR" },
+            { n: "Alas Minuman Saset (Minjem Gorda)", q: "2", c: "DAPUR" },
+            { n: "Taplak Batik (Qoah)", q: "2", c: "PERLENGKAPAN" },
+            { n: "Taplak Batik (Transit)", q: "3", c: "PERLENGKAPAN" },
+            { n: "Tempat Kotak Tisu", q: "6", c: "DAPUR" },
+            { n: "Sendok Makan Besi", q: "25 (-20)", c: "DAPUR" },
+            { n: "Tudung Saji", q: "3", c: "DAPUR" },
+            { n: "Mangkuk", q: "25", c: "DAPUR" },
+            { n: "Sendok Bebek 25", q: "25", c: "DAPUR" },
+            { n: "Galon (Transit, Panjimas dan Kelas 6)", q: "16", c: "KONSUMSI" },
+            { n: "Kresek Sampah (Kamar Panjimas)", q: "4", c: "KEBERSIHAN" },
+            { n: "Kresek Sampah (Transit)", q: "2", c: "KEBERSIHAN" },
+            { n: "Kresek Bontrot (Transit)", q: "5 Pack", c: "KEBERSIHAN" },
+            { n: "Toples (Transit)", q: "10", c: "DAPUR" },
+            { n: "Toples Rodong (Kamar Panjimas)", q: "4", c: "DAPUR" },
+            { n: "Rodong Krupuk (Transit)", q: "1", c: "DAPUR" },
+            { n: "Tempat Minuman Saset (Kamar Panjimas)", q: "1", c: "DAPUR" },
+            { n: "Gelas Kertas (Kamar Panjimas)", q: "8 Slop", c: "KONSUMSI" },
+            { n: "Gelas Kertas (Transit)", q: "5 Slop", c: "KONSUMSI" },
+            { n: "Gelas Plastik (Kamar Panjimas)", q: "5 Slop", c: "KONSUMSI" },
+            { n: "Gelas Plastik (Refill Konsumtor)", q: "5 Slop", c: "KONSUMSI" },
+            { n: "Tutup Gelas Plastik (Refill Konsumtor)", q: "5 Slop", c: "KONSUMSI" },
+            { n: "Sendok Plastik Besar", q: "5 Slop", c: "KONSUMSI" },
+            { n: "Sendok Plastik Kecil", q: "4 Pack", c: "KONSUMSI" },
+            { n: "Pengharum Ruangan", q: "2", c: "KEBERSIHAN" },
+            { n: "Pengharum Kamar Mandi (Transit)", q: "2", c: "KEBERSIHAN" },
+            { n: "Pengharum Ruangan (Kamar Panjimas)", q: "1", c: "KEBERSIHAN" },
+            { n: "Kapur Barus (Kamar Mandi Transit)", q: "6", c: "KEBERSIHAN" },
+            { n: "Kapur Barus (Kamar Mandi Panjimas)", q: "3", c: "KEBERSIHAN" },
+            { n: "Sisir (Kamar Mandi Transit)", q: "1", c: "PERSONAL" },
+            { n: "Sisir (Kamar Panjimas)", q: "3", c: "PERSONAL" },
+            { n: "Pisau Selai", q: "2", c: "DAPUR" },
+            { n: "Asbak", q: "3", c: "PERLENGKAPAN" },
+            { n: "Tempat Kopi (Kamar Panjimas)", q: "1", c: "DAPUR" },
+            { n: "Minyak Rambut (Gatsby, Kemiri, Pomade)", q: "1", c: "PERSONAL" },
+            { n: "Parfum", q: "3 Jenis", c: "PERSONAL" },
+            { n: "Gantungan Baju (Kamar Mandi Transit)", q: "2", c: "PERSONAL" },
+            { n: "Gantungan Baju Di Dalam Kamar Panjimas", q: "7", c: "PERSONAL" },
+            { n: "Gantungan Di Kamar Mandi (Panjimas)", q: "3", c: "PERSONAL" },
+            { n: "Handuk (Kamar Mandi Transit)", q: "2", c: "PERSONAL" },
+            { n: "Handuk (Kamar Mandi Panjimas)", q: "5", c: "PERSONAL" },
+            { n: "Handuk Lap di Washtafle", q: "1", c: "PERSONAL" },
+            { n: "Sabun Mandi Cair Besar (Transit)", q: "2", c: "PERSONAL" },
+            { n: "Sabun Mandi Cair Besar (Panjimas)", q: "3", c: "PERSONAL" },
+            { n: "Sabun Muka", q: "3", c: "PERSONAL" },
+            { n: "Sabun Cuci Tangan", q: "1", c: "PERSONAL" },
+            { n: "Keset Hamam (Transit)", q: "1", c: "PERSONAL" },
+            { n: "Keset Hamam (Kamar Panjimas)", q: "1", c: "PERSONAL" },
+            { n: "Keset Welcome (Transit)", q: "2", c: "PERSONAL" },
+            { n: "Keset Welcome (Kamar Panjimas)", q: "4", c: "PERSONAL" },
+            { n: "Odol", q: "3", c: "PERSONAL" },
+            { n: "Sikat Gigi", q: "6", c: "PERSONAL" },
+            { n: "Listerin", q: "3", c: "PERSONAL" },
+            { n: "Rinso", q: "2", c: "KEBERSIHAN" },
+            { n: "Sikat Cuci Baju", q: "2", c: "KEBERSIHAN" },
+            { n: "Vixal", q: "5", c: "KEBERSIHAN" },
+            { n: "Sikat WC", q: "5", c: "KEBERSIHAN" },
+            { n: "Hanger", q: "30", c: "PERSONAL" },
+            { n: "Pisau Potong", q: "2", c: "DAPUR" },
+            { n: "Pel pelan", q: "4", c: "KEBERSIHAN" },
+            { n: "Superpel", q: "2", c: "KEBERSIHAN" },
+            { n: "Tisu Kotak Kardus (Stok)", q: "20 (-10)", c: "KEBERSIHAN" },
+            { n: "Tisu Kecil Tepos", q: "50", c: "KEBERSIHAN" },
+            { n: "Tisu Besar (Transit)", q: "1", c: "KEBERSIHAN" },
+            { n: "Tisu Besar (Kamar Panjimas)", q: "3", c: "KEBERSIHAN" },
+            { n: "Tisu Besar (Refill Konsumtor)", q: "2", c: "KEBERSIHAN" },
+            { n: "Bal-Balan Pedes (Kls 6 & Panitia)", q: "2 Bal", c: "KONSUMSI" },
+            { n: "Bal-Balan Gurih (Kls 6 & Panitia)", q: "8 Bal", c: "KONSUMSI" },
+            { n: "Bal-Balan Manis (Kls 6 & Panitia)", q: "3 Bal", c: "KONSUMSI" },
+            { n: "Toam Toples Ust Suyuh (Khusus)", q: "6-8 Jenis", c: "KONSUMSI" },
+            { n: "Amidas Botol 600 ml", q: "5 Dus", c: "KONSUMSI" },
+            { n: "Amidas Gelas 220 ml", q: "90 Dus", c: "KONSUMSI" },
+            { n: "Amidas Galon", q: "15 Galon", c: "KONSUMSI" },
+            { n: "Parcel Buah", q: "9 Tiap Ujian", c: "KONSUMSI" },
+            { n: "Snak DDC & Minuman Saset", q: "Fleksible", c: "KONSUMSI" },
+            { n: "Suplemen Kesehatan", q: "Fleksible", c: "KONSUMSI" },
+            { n: "Minuman Kulkas", q: "Fleksible", c: "KONSUMSI" },
+            { n: "Ember Air (Kamar Mandi Panjimas)", q: "2", c: "PERLENGKAPAN" },
+            { n: "Gayung (Kamar Mandi Panjimas)", q: "2", c: "PERLENGKAPAN" },
+            { n: "Pemanggang Roti", q: "1", c: "DAPUR" }
+        ];
+
+        let inventory = JSON.parse(localStorage.getItem('gorda_final_pro')) || initialData.map((d, i) => ({...d, id: i + 1, done: false}));
+
+        function save() {
+            localStorage.setItem('gorda_final_pro', JSON.stringify(inventory));
+            render();
+        }
+
+        function addItem() {
+            const name = document.getElementById('newItemName').value;
+            const qty = document.getElementById('newItemQty').value;
+            const cat = document.getElementById('newItemCat').value;
+            
+            if(!name || !qty) return alert("Isi nama barang dan jumlah!");
+
+            const newItem = {
+                id: inventory.length > 0 ? Math.max(...inventory.map(i => i.id)) + 1 : 1,
+                n: name,
+                q: qty,
+                c: cat,
+                done: false
+            };
+            
+            inventory.push(newItem);
+            document.getElementById('newItemName').value = "";
+            document.getElementById('newItemQty').value = "";
+            save();
+        }
+
+        function switchTab(cat) {
+            currentTab = cat;
+            document.querySelectorAll('#tabContainer button').forEach(btn => {
+                btn.classList.remove('tab-active', 'bg-indigo-950', 'text-white');
+                btn.classList.add('bg-slate-100', 'text-slate-500');
+            });
+            document.getElementById('btn-' + cat).classList.add('tab-active');
+            render();
+        }
+
+        function render() {
+            const list = document.getElementById('main-list');
+            const search = document.getElementById('searchInput').value.toLowerCase();
+            list.innerHTML = "";
+            
+            let doneCount = inventory.filter(i => i.done).length;
+            const filtered = inventory.filter(item => {
+                const matchTab = (currentTab === 'SEMUA' || item.c === currentTab);
+                const matchSearch = item.n.toLowerCase().includes(search) || item.id.toString() === search;
+                return matchTab && matchSearch;
+            });
+
+            filtered.forEach((item) => {
+                const realIdx = inventory.findIndex(i => i.id === item.id);
+                list.innerHTML += `
+                    <div class="flex items-center p-4 rounded-xl shadow-sm border ${item.done ? 'checked-item' : 'unchecked-item'}">
+                        <span class="text-[10px] font-bold text-slate-400 mr-3 w-6">#${item.id}</span>
+                        <input type="checkbox" ${item.done ? 'checked' : ''} onchange="toggle(${realIdx})" class="w-6 h-6 cursor-pointer accent-emerald-500">
+                        <div class="flex-1 ml-4" onclick="toggle(${realIdx})">
+                            <h4 class="text-sm font-semibold ${item.done ? 'text-emerald-800' : 'text-slate-800'}">${item.n}</h4>
+                            <div class="flex gap-2 mt-1">
+                                <span class="text-[9px] bg-indigo-50 text-indigo-600 px-2 py-0.5 rounded font-bold">${item.c}</span>
+                                <span class="text-[10px] text-slate-500 font-mono">QTY: ${item.q}</span>
+                            </div>
+                        </div>
+                        <button onclick="deleteItem(${realIdx})" class="text-slate-300 hover:text-red-500 p-2"><i class="fas fa-trash-alt"></i></button>
+                    </div>
+                `;
+            });
+
+            const percent = inventory.length ? Math.round((doneCount / inventory.length) * 100) : 0;
+            document.getElementById('progressBar').style.width = percent + '%';
+            document.getElementById('statsText').innerText = `${doneCount} / ${inventory.length} ITEM SELESAI`;
+            document.getElementById('percentText').innerText = percent + '%';
+        }
+
+        function toggle(idx) { inventory[idx].done = !inventory[idx].done; save(); }
+        function deleteItem(idx) { if(confirm("Hapus item ini?")) { inventory.splice(idx, 1); save(); } }
+        
+        function resetChecklist() {
+            if(confirm("Hapus semua tanda centang? (Data barang tidak akan hilang)")) {
+                inventory.forEach(item => item.done = false);
+                save();
+            }
+        }
+
+        function downloadJPG() {
+            html2canvas(document.body).then(canvas => {
+                const a = document.createElement('a');
+                a.download = 'Gorda_Inventory_Latest.jpg';
+                a.href = canvas.toDataURL();
+                a.click();
+            });
+        }
+
+        function generatePDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            doc.text("LAPORAN INVENTARIS GORDA", 105, 15, { align: "center" });
+            let y = 25;
+            inventory.forEach(item => {
+                if(y > 280) { doc.addPage(); y = 20; }
+                doc.setFontSize(10);
+                doc.text(`${item.done ? '[V]' : '[ ]'} #${item.id} ${item.n} (${item.q})`, 15, y);
+                y += 6;
+            });
+            doc.save("Laporan_Inventory_Gorda.pdf");
+        }
+
+        window.onload = render;
+    </script>
+</body>
+</html>
